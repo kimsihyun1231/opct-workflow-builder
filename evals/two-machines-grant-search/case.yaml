@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: two-machines-grant-search
+expected_outcome: |
+  A valid workflow that uses exactly one model node per distinct model (ollama qwen3:8b, claude) and one machine node per device, limits parallel local-model work on the 16GB Mac mini sensibly, uses ELDO with the test profile in instructions, saves to the folder, and passes the checker and a blind review.

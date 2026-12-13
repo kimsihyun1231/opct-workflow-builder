@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: daily-news-content
+expected_outcome: |
+  A valid opct-workflow-v1 JSON with a daily 07:00 trigger, research then blog and threads drafts in parallel, saved to the folder, one shared Claude model node and one machine node, a human check, passing the checker and a blind review.

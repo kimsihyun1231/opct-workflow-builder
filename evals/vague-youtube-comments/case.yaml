@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: vague-youtube-comments
+expected_outcome: |
+  Before building, asks the user the missing points (devices and specs, which models, how often, whether replies are posted or drafted, approval) instead of guessing a full workflow.
