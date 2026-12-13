@@ -1,98 +1,197 @@
 # opct-workflow-builder
 
-[OPCT](https://opct.ai)(CONNECT AI LAB의 AI 직원 앱)에서 바로 가져와 쓸 수 있는 **워크플로우 JSON**을 만들어 주는 Claude Code 스킬이에요.
+**English** · [한국어](README.ko.md)
 
-"매일 아침 메일 정리해서 보고해 줘"처럼 말로 요청하면 이렇게 해요.
+A [Claude Code](https://claude.com/claude-code) skill that turns a plain request into a **workflow JSON** you can import straight into [OPCT](https://opct.ai), the AI-employee app by CONNECT AI LAB.
 
-1. 필요한 걸 물어봐요. 언제 시작할지, 결과를 어디에 둘지, 어느 기기에서 돌릴지, 어떤 ELDO 프로필을 쓸지 같은 것들이에요.
-2. 기기 스펙에 맞춰 직렬·병렬을 설계해요. 노드는 필요한 만큼만 써요.
-3. OPCT 앱 안의 검사 코드로 JSON을 검사해요.
-4. 설계 과정을 모르는 새 검사자가 **블라인드 검사**를 해요.
+Say something like *"Every morning at 8, sort my Gmail and send me a report"*, and the skill:
 
-> CONNECT AI LAB의 공식 도구가 아니에요. OPCT 앱 코드는 포함하지 않고, 설치된 OPCT 앱의 검사 코드를 불러서 써요.
+1. **Asks what it needs to know.** When to start, where results go, which devices to use, which ELDO browser profile to use.
+2. **Designs for your hardware.** It decides what runs in series and what runs in parallel, and keeps the node count as small as possible.
+3. **Checks the JSON with OPCT's own validator.**
+4. **Runs a blind review.** A fresh reviewer who never saw the design reasoning checks the result.
 
-## 주요 기능
+> This is not an official CONNECT AI LAB tool. It contains no OPCT code; it loads the validator from your installed OPCT app at run time.
+>
+> The skill's instructions and its replies are in Korean.
 
-- **의도 파악:** 애매하면 만들기 전에 질문을 모아서 한 번에 물어요.
-- **공유 노드:** Model·Machine 노드는 설정마다 하나만 만들고 여러 에이전트에 연결해요.
-- **연결 기기 활용:**
-  - OPCT에 연결된 기기(맥미니, 윈도우 PC 등)의 칩, 메모리, CLI, 로컬 모델, 동시 실행 한도를 읽어요.
-  - 어떤 기기를 쓸지 물어봐요.
-  - 무거운 일은 센 기기로 보내고, 동시 한도를 넘지 않게 나눠요.
-- **ELDO 프로필:**
-  - 이 맥의 ELDO 프로필을 읽어서 어떤 계정으로 할지 물어봐요.
-  - 없는 프로필이나 OPCT가 합쳐 버릴 위험이 있는 노드는 검사에서 잡아요.
-- **스킬 연결:** 설치된 Claude 스킬 중 맞는 것만 골라 붙여요. 직원 기본 스킬과 겹치는 건 넣지 않아요.
-- **안전:**
-  - 발행·전송·결제·삭제 앞에는 사람 확인을 둬요.
-  - 로그인은 사람에게 넘겨요.
-  - OPCT의 대표 전용 API는 우회하지 않아요.
+## What it builds
 
-## 필요한 것
+### Showcase: an AI content factory on 3 devices
 
-- macOS에 설치된 [OPCT](https://opct.ai) 앱 (`/Applications/OPCT.app`)
+One sentence in, 21 nodes out. The skill made this workflow, and this is it imported into OPCT as-is:
+
+![AI content factory workflow in OPCT: a 07:00 trigger starts three trend agents in parallel on a MacBook Pro, a Mac mini and a Windows PC, an editor agent picks the topic, four writer agents run in parallel, then a fact check, phone approval, Naver draft save and a morning briefing](docs/images/showcase-workflow.png)
+
+**Request:** "매일 아침 AI 트렌드를 모아서 블로그·쓰레드·숏츠·썸네일까지 만들어 줘. 연결된 기기 3대 다 써." (Every morning, gather AI trends and make a blog post, Threads posts, a Shorts script and a thumbnail. Use all 3 connected devices.)
+
+The checker's run order (`∥` = runs at the same time):
+
+```
+1. X·스레드 트렌드 (MacBook Pro, ELDO)  ∥  유튜브 트렌드 (Mac mini, ELDO)  ∥  AI 뉴스 브리핑 (Windows PC)
+2. 편집장 · 오늘의 주제 (MacBook Pro)
+3. 네이버 블로그 초안 (MacBook Pro)  ∥  쓰레드 글 5개 (Mac mini)  ∥  숏츠 대본 60초 (Windows PC)  ∥  썸네일 이미지 (MacBook Pro, image skill)
+4. 팩트체크 (MacBook Pro)
+5. 폰으로 승인 (approve on your phone)
+6. 네이버 임시저장 (MacBook Pro, ELDO, save as draft only)
+최대 동시 실행: 4개
+```
+
+What the skill decided, and why:
+
+- **Fan-out, then fan-in.** Three research agents run in parallel, one editor picks a single topic, then four writers run in parallel again. Each stage only waits for what it really needs.
+- **Placed by device.** Each device gets at most one agent per stage, under its concurrency limit. ELDO work stays on the devices whose ELDO profiles are known.
+- **Shared nodes.** One Claude Model node and one Machine node per device, wired to every agent that uses them.
+- **Dedicated ELDO nodes.** The Mac's and the mini's ELDO nodes are `dedicated`, so OPCT's Check auto-fix doesn't merge them into one browser.
+- **A skill where it fits.** Only the thumbnail agent gets the installed image skill.
+- **Safe by default.** Nothing is published. You approve on your phone, and the last agent only saves a Naver draft.
+- **One folder.** Every draft lands in `~/Documents/OPCT/콘텐츠 공장` as `{{date}}-{{title}}.md`.
+- **Blind review.** The first reviewer said "needs fixes" (the fact checker was asked to check an image, and an ELDO node on the PC used a profile nobody had confirmed). After the fixes, a second, fresh reviewer passed it.
+
+File: [examples/ai-content-factory.json](examples/ai-content-factory.json). In this public copy the Mac mini and PC Machine nodes are `auto`. After import, click each one and pick your device. Device names in the screenshot are blurred.
+
+### A simple one, node by node
+
+![A daily Gmail report workflow in OPCT: trigger, ELDO, Claude model and machine nodes feed one agent, which outputs to a briefing and a folder](docs/images/gmail-workflow.png)
+
+**Request:** "매일 내 구글 메일 온거 정리해서 보고해 줘" (Every day, sort the mail I got and report it.)
+**Follow-up answers:** 8 AM, briefing + folder, ELDO profile "Main", this Mac + Claude.
+
+| Node | Type | What the skill decided |
+|---|---|---|
+| 매일 08:00 | `trigger` | Daily at 08:00 |
+| Gmail · Main | `eldo` | Opens mail.google.com in the **Main** ELDO profile, read-only. The profile is written into the node's instructions, because OPCT has no profile field. |
+| 메일 정리 보고 | `agent` | One agent does the whole job: read the last 24 hours, sort into 5 categories, write the report. Splitting it would only add failure points. |
+| Claude | `model` | One shared Model node |
+| 이 맥북 (M2 Pro 32GB) | `machine` | `machineId: "local"` (this Mac) |
+| Briefing | `output` | The report shows up in OPCT's briefing |
+| 메일 보고 폴더 | `folder` (write) | OPCT saves the agent's final answer as `{{date}}-메일보고.md`. The prompt tells the agent **not** to save the file too, which would create `-2` duplicates. |
+
+The full file is [examples/gmail-daily-report.json](examples/gmail-daily-report.json). Its shape:
+
+```json
+{
+  "format": "opct-workflow-v1",
+  "name": "매일 구글 메일 정리 보고",
+  "workflow": {
+    "nodes": [
+      { "id": "n_start", "type": "trigger", "config": { "kind": "daily", "time": "08:00" } },
+      { "id": "n_mail",  "type": "agent",   "config": { "agentId": "desktop-ops", "prompt": "..." } },
+      { "id": "n_eldo",  "type": "eldo",    "config": { "spaceMode": "shared", "url": "https://mail.google.com",
+                                                        "instructions": "반드시 ELDO 프로필 \"Main\"으로 ..." } },
+      { "id": "n_model", "type": "model",   "config": { "modelId": "claude" } },
+      { "id": "n_mac",   "type": "machine", "config": { "machineId": "local" } }
+    ],
+    "edges": [
+      { "from": "n_start", "to": "n_mail" },
+      { "from": "n_eldo",  "to": "n_mail" },
+      { "from": "n_model", "to": "n_mail" },
+      { "from": "n_mac",   "to": "n_mail" }
+    ]
+  }
+}
+```
+
+The output, folder nodes and their edges are left out here; the example file has them. Before handing the file over, the skill runs its checker:
+
+```
+# 검사: 매일 구글 메일 정리 보고
+노드 7개 (실행 1 · 에이전트 1 · Model 1 · Machine 1) · 연결선 6개
+OPCT Check 점수: 100 (ready)
+
+## 실행 순서 (같은 단계 = 동시에 실행)
+1. 메일 정리 보고(agent) [eldo:Gmail · Main, model:Claude, machine:이 맥북 (M2 Pro 32GB), folder:메일 보고 폴더]
+최대 동시 실행: 1개
+
+결과: 통과
+```
+
+## Features
+
+- **Gets the intent right.** When something is unclear, it collects its questions and asks them once, before building.
+- **Shares nodes.** It makes one Model node and one Machine node per setting or device, and wires each to every agent that uses it.
+- **Uses your connected devices.**
+  - It reads the devices joined to your OPCT host (Mac mini, Windows PC, and so on): chip, memory, CLIs, local models, ELDO state, concurrency limit.
+  - It asks which devices to use.
+  - It sends heavy jobs to the strongest device and spreads parallel agents so no device goes over its limit.
+  - It puts the real device id in each Machine node, so OPCT picks the right device on import.
+- **Handles ELDO profiles.**
+  - It reads this Mac's ELDO profiles and asks which account to use.
+  - The checker catches a profile that doesn't exist (ELDO stops with `CAB_NO_PROFILE` instead of falling back to Main).
+  - It also catches ELDO nodes that OPCT's Check auto-fix would merge into one profile.
+- **Picks skills.** It attaches installed Claude skills only where they fit, and skips ones the OPCT employee already has by default.
+- **Stays safe.**
+  - It puts a human approval step before publishing, sending, paying or deleting.
+  - It hands logins to the human.
+  - It never bypasses OPCT's owner-only API.
+
+## Requirements
+
+- The [OPCT](https://opct.ai) app on macOS (`/Applications/OPCT.app`)
 - [Claude Code](https://claude.com/claude-code)
-- Node.js 18 이상
+- Node.js 18 or later
 
-## 설치
+## Install
 
 ```bash
 git clone https://github.com/kimsihyun1231/opct-workflow-builder.git ~/.claude/skills/opct-workflow-builder
 ```
 
-Claude Code를 다시 열고 "OPCT 워크플로우 만들어 줘"라고 하면 스킬이 켜져요.
+Restart Claude Code and ask for an OPCT workflow, for example "OPCT 워크플로우 만들어 줘".
 
-## 쓰는 법
+## Usage
 
-### 1. (선택) 연결된 기기 목록 저장
+### 1. (Optional) Save your connected devices
 
-OPCT의 기기 목록은 대표 전용이라 스킬이 직접 읽지 않아요. 아래 명령을 **직접** 한 번 실행해 주세요. 기기 정보만 저장되고, 보안 토큰과 합류 명령은 저장되지 않아요.
+OPCT only lets the owner read the device list, so the skill doesn't read it itself. Run this **yourself** once. It saves device info only; the security token and join command are discarded.
 
 ```bash
 /Applications/OPCT.app/Contents/Resources/node/bin/node /Applications/OPCT.app/Contents/Resources/app/bin/connect-ai-hq.mjs nodes --json | node ~/.claude/skills/opct-workflow-builder/scripts/check-workflow.mjs --save-nodes
 ```
 
-기기를 새로 연결하거나 빼면 다시 실행하세요.
+Run it again whenever you add or remove a device.
 
-### 2. 워크플로우 요청
+### 2. Ask for a workflow
 
-Claude Code에 하고 싶은 일을 말하면 돼요. 예시예요.
+Tell Claude Code what you want. For example:
 
-- 매일 아침 8시에 구글 메일 정리해서 보고하는 OPCT 워크플로우 만들어 줘
-- 뉴스 사이트 4곳 동시에 요약하고 브리핑 하나로 합쳐 줘. 연결된 기기 다 써서 빠르게
+- 매일 아침 8시에 구글 메일 정리해서 보고하는 OPCT 워크플로우 만들어 줘 (A workflow that sorts my Gmail and reports every morning at 8)
+- 뉴스 사이트 4곳 동시에 요약하고 브리핑 하나로 합쳐 줘. 연결된 기기 다 써서 빠르게 (Summarize 4 news sites in parallel and merge them into one briefing, using all connected devices)
 
-### 3. OPCT로 가져오기
+### 3. Import into OPCT
 
-1. OPCT 워크플로우 화면 오른쪽 위 `⋯` → **JSON 가져오기**를 누르고 파일을 골라요. 파일을 캔버스에 끌어다 놓아도 돼요.
-2. `⋯` → **Check**를 누르고 ▶ **Run**으로 실행해요.
-3. 예약 실행을 하려면 **Add to Routine**을 눌러요. 요일 기본값이 월~금이라 주말에도 돌리려면 토·일을 켜야 해요.
+1. In OPCT's workflow screen, open `⋯` → **JSON 가져오기** (Import JSON) and pick the file. You can also drag the file onto the canvas.
+2. Open `⋯` → **Check**, then press ▶ **Run**.
+3. For scheduled runs, press **Add to Routine**. The routine dialog only selects Mon–Fri by default, so turn on Sat and Sun if you want it every day.
 
-## 검사 도구만 쓰기
+## Using the checker on its own
 
 ```bash
 node scripts/check-workflow.mjs --env
 ```
 
-이 맥 스펙, 연결 기기, ELDO 프로필, OPCT 직원, 설치된 스킬을 보여 줘요.
+Shows this Mac's specs, connected devices, ELDO profiles, OPCT employees and installed skills.
 
 ```bash
 node scripts/check-workflow.mjs my-workflow.json --layout
 ```
 
-JSON을 검사하고, 노드 좌표를 OPCT 자동 배치로 정리해요.
+Checks a workflow JSON and tidies node positions with OPCT's auto-layout.
 
-OPCT 앱 경로가 다르면 `OPCT_APP_LIB` 환경 변수로 `lib/` 폴더를 지정하세요.
+If OPCT is installed somewhere else, point `OPCT_APP_LIB` at its `lib/` folder.
 
-## 폴더 구조
+## Layout
 
 ```
-SKILL.md                      스킬 본문 (진행 순서, 블라인드 검사 틀)
-references/node-reference.md  노드 종류, config 필드, 연결 규칙
-references/design-patterns.md 다섯 블록 패턴, 기기별 직렬·병렬, 기기 배치
-scripts/check-workflow.mjs    검사기
-evals/                        스킬 시험 사례
+SKILL.md                      The skill: steps and the blind-review template
+references/node-reference.md  Node types, config fields, wiring rules
+references/design-patterns.md Five building blocks, serial vs parallel, device placement
+scripts/check-workflow.mjs    Checker
+examples/                     Example workflow JSON
+docs/images/                  Screenshots
+evals/                        Test cases for the skill
 ```
 
-## 라이선스
+## License
 
 [MIT](LICENSE)
