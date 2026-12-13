@@ -2,7 +2,25 @@
 
 **English** · [한국어](README.ko.md)
 
-A [Claude Code](https://claude.com/claude-code) skill that turns a plain request into a **workflow JSON** you can import straight into [OPCT](https://opct.ai), the AI-employee app by CONNECT AI LAB.
+## Install
+
+One command installs it globally for Claude Code, Codex, Gemini CLI, Cursor, OpenCode, GitHub Copilot and other tools that read Agent Skills:
+
+```bash
+git clone https://github.com/kimsihyun1231/opct-workflow-builder.git ~/.agents/skills/opct-workflow-builder && mkdir -p ~/.claude/skills && ln -sfn ~/.agents/skills/opct-workflow-builder ~/.claude/skills/opct-workflow-builder
+```
+
+- `~/.agents/skills/` is the shared skills folder that Codex, Gemini CLI, Cursor, OpenCode, Copilot and others read.
+- Claude Code reads `~/.claude/skills/`, so the command adds a link there.
+- Restart your tool, then ask: "OPCT 워크플로우 만들어 줘" (Make me an OPCT workflow).
+
+Update:
+
+```bash
+git -C ~/.agents/skills/opct-workflow-builder pull
+```
+
+An agent skill for [Claude Code](https://claude.com/claude-code), Codex, Gemini CLI, Cursor and other AI coding tools. It turns a plain request into a **workflow JSON** you can import straight into [OPCT](https://opct.ai), the AI-employee app by CONNECT AI LAB.
 
 Say something like *"Every morning at 8, sort my Gmail and send me a report"*, and the skill:
 
@@ -128,16 +146,9 @@ OPCT Check 점수: 100 (ready)
 ## Requirements
 
 - The [OPCT](https://opct.ai) app on macOS (`/Applications/OPCT.app`)
-- [Claude Code](https://claude.com/claude-code)
+- An AI coding tool that supports skills (Claude Code, Codex, Gemini CLI, Cursor, OpenCode, and so on)
 - Node.js 18 or later
-
-## Install
-
-```bash
-git clone https://github.com/kimsihyun1231/opct-workflow-builder.git ~/.claude/skills/opct-workflow-builder
-```
-
-Restart Claude Code and ask for an OPCT workflow, for example "OPCT 워크플로우 만들어 줘".
+- Git
 
 ## Usage
 
@@ -146,14 +157,14 @@ Restart Claude Code and ask for an OPCT workflow, for example "OPCT 워크플로
 OPCT only lets the owner read the device list, so the skill doesn't read it itself. Run this **yourself** once. It saves device info only; the security token and join command are discarded.
 
 ```bash
-/Applications/OPCT.app/Contents/Resources/node/bin/node /Applications/OPCT.app/Contents/Resources/app/bin/connect-ai-hq.mjs nodes --json | node ~/.claude/skills/opct-workflow-builder/scripts/check-workflow.mjs --save-nodes
+/Applications/OPCT.app/Contents/Resources/node/bin/node /Applications/OPCT.app/Contents/Resources/app/bin/connect-ai-hq.mjs nodes --json | node ~/.agents/skills/opct-workflow-builder/scripts/check-workflow.mjs --save-nodes
 ```
 
 Run it again whenever you add or remove a device.
 
 ### 2. Ask for a workflow
 
-Tell Claude Code what you want. For example:
+Tell your AI coding tool what you want. For example:
 
 - 매일 아침 8시에 구글 메일 정리해서 보고하는 OPCT 워크플로우 만들어 줘 (A workflow that sorts my Gmail and reports every morning at 8)
 - 뉴스 사이트 4곳 동시에 요약하고 브리핑 하나로 합쳐 줘. 연결된 기기 다 써서 빠르게 (Summarize 4 news sites in parallel and merge them into one briefing, using all connected devices)

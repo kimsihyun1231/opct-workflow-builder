@@ -2,7 +2,25 @@
 
 [English](README.md) · **한국어**
 
-[OPCT](https://opct.ai)(CONNECT AI LAB의 AI 직원 앱)에서 바로 가져와 쓸 수 있는 **워크플로우 JSON**을 만들어 주는 [Claude Code](https://claude.com/claude-code) 스킬이에요.
+## 설치
+
+명령 한 줄로 Claude Code, Codex, Gemini CLI, Cursor, OpenCode, GitHub Copilot 등 스킬을 읽는 도구 전체에 설치돼요.
+
+```bash
+git clone https://github.com/kimsihyun1231/opct-workflow-builder.git ~/.agents/skills/opct-workflow-builder && mkdir -p ~/.claude/skills && ln -sfn ~/.agents/skills/opct-workflow-builder ~/.claude/skills/opct-workflow-builder
+```
+
+- `~/.agents/skills/`는 Codex, Gemini CLI, Cursor, OpenCode, Copilot 등이 함께 읽는 스킬 폴더예요.
+- Claude Code는 `~/.claude/skills/`를 읽어서, 거기에 링크를 하나 만들어요.
+- 도구를 다시 열고 "OPCT 워크플로우 만들어 줘"라고 하면 돼요.
+
+업데이트:
+
+```bash
+git -C ~/.agents/skills/opct-workflow-builder pull
+```
+
+[OPCT](https://opct.ai)(CONNECT AI LAB의 AI 직원 앱)에서 바로 가져와 쓸 수 있는 **워크플로우 JSON**을 만들어 주는 스킬이에요. [Claude Code](https://claude.com/claude-code), Codex, Gemini CLI, Cursor 같은 AI 코딩 도구에서 써요.
 
 "매일 아침 메일 정리해서 보고해 줘"처럼 말로 요청하면 이렇게 해요.
 
@@ -126,16 +144,9 @@ OPCT Check 점수: 100 (ready)
 ## 필요한 것
 
 - macOS에 설치된 [OPCT](https://opct.ai) 앱 (`/Applications/OPCT.app`)
-- [Claude Code](https://claude.com/claude-code)
+- 스킬을 지원하는 AI 코딩 도구 (Claude Code, Codex, Gemini CLI, Cursor, OpenCode 등)
 - Node.js 18 이상
-
-## 설치
-
-```bash
-git clone https://github.com/kimsihyun1231/opct-workflow-builder.git ~/.claude/skills/opct-workflow-builder
-```
-
-Claude Code를 다시 열고 "OPCT 워크플로우 만들어 줘"라고 하면 스킬이 켜져요.
+- Git
 
 ## 쓰는 법
 
@@ -144,14 +155,14 @@ Claude Code를 다시 열고 "OPCT 워크플로우 만들어 줘"라고 하면 �
 OPCT의 기기 목록은 대표 전용이라 스킬이 직접 읽지 않아요. 아래 명령을 **직접** 한 번 실행해 주세요. 기기 정보만 저장되고, 보안 토큰과 합류 명령은 저장되지 않아요.
 
 ```bash
-/Applications/OPCT.app/Contents/Resources/node/bin/node /Applications/OPCT.app/Contents/Resources/app/bin/connect-ai-hq.mjs nodes --json | node ~/.claude/skills/opct-workflow-builder/scripts/check-workflow.mjs --save-nodes
+/Applications/OPCT.app/Contents/Resources/node/bin/node /Applications/OPCT.app/Contents/Resources/app/bin/connect-ai-hq.mjs nodes --json | node ~/.agents/skills/opct-workflow-builder/scripts/check-workflow.mjs --save-nodes
 ```
 
 기기를 새로 연결하거나 빼면 다시 실행하세요.
 
 ### 2. 워크플로우 요청
 
-Claude Code에 하고 싶은 일을 말하면 돼요. 예시예요.
+쓰는 AI 코딩 도구에 하고 싶은 일을 말하면 돼요. 예시예요.
 
 - 매일 아침 8시에 구글 메일 정리해서 보고하는 OPCT 워크플로우 만들어 줘
 - 뉴스 사이트 4곳 동시에 요약하고 브리핑 하나로 합쳐 줘. 연결된 기기 다 써서 빠르게
